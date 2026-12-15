@@ -150,13 +150,20 @@ is_version_installed() {
     fi
 }
 
+# Reads a GitHub release JSON document on stdin and prints its tag_name value.
+# Works whether the JSON is pretty-printed or sent on a single line.
+extract_tag_name() {
+    grep -o '"tag_name"[[:space:]]*:[[:space:]]*"[^"]*"' \
+        | head -n 1 | sed 's/.*"\([^"]*\)"$/\1/'
+}
+
 # Fetch latest release version tag from GitHub
 fetch_latest_version() {
     # Try using GitHub API to get the latest release tag
     if command_exists curl; then
-        latest_version=$(curl -fsSL "https://api.github.com/repos/AikidoSec/safe-chain/releases/latest" | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/')
+        latest_version=$(curl -fsSL "https://api.github.com/repos/AikidoSec/safe-chain/releases/latest" | extract_tag_name)
     elif command_exists wget; then
-        latest_version=$(wget -qO- "https://api.github.com/repos/AikidoSec/safe-chain/releases/latest" | grep '"tag_name"' | sed -E 's/.*"([^"]+)".*/\1/')
+        latest_version=$(wget -qO- "https://api.github.com/repos/AikidoSec/safe-chain/releases/latest" | extract_tag_name)
     else
         error "Neither curl nor wget found. Please install one of them or set SAFE_CHAIN_VERSION environment variable."
     fi
